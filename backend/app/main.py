@@ -79,8 +79,7 @@ def delete_expense(expense_id:int,s:Session=Depends(db)):
 def dashboard(month:str,s:Session=Depends(db)):
     try: y,m=map(int,month.split('-')); start=date(y,m,1); end=date(y,m,calendar.monthrange(y,m)[1])
     except: raise HTTPException(400,'Mês inválido')
-    rows=s.query(Expense.category,func.sum(Expense.amount/Expense.installments)).filter(Expense.purchase_date<=end).all()
-    # For the MVP, category chart uses purchases dated in selected month and installment value.
+    # O dashboard agrega somente as compras cuja data pertence ao mês selecionado.
     selected=s.query(Expense.category,func.sum(Expense.amount/Expense.installments)).filter(Expense.purchase_date>=start,Expense.purchase_date<=end).group_by(Expense.category).all()
     total=sum(float(v or 0) for _,v in selected)
     return {'month':month,'total':round(total,2),'by_category':[{'category':k,'total':round(float(v),2)} for k,v in selected], 'cards':[{'card':c.name,'brand':c.brand,'total':round(sum(float(e.amount)/e.installments for e in s.query(Expense).filter(Expense.card_id==c.id,Expense.purchase_date>=start,Expense.purchase_date<=end).all()),2),'limit':float(c.credit_limit)} for c in s.query(Card).all()]}
