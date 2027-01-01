@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: financeiro-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: financeiro
+      POSTGRES_USER: financeiro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque-esta-senha}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financeiro -d financeiro"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: ./backend
+    container_name: financeiro-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://financeiro:${POSTGRES_PASSWORD:-troque-esta-senha}@db:5432/financeiro
+      CORS_ORIGINS: http://localhost:5173
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./frontend
+    container_name: financeiro-web
+    restart: unless-stopped
+    ports: ["5173:80"]
+    depends_on: [api]
+volumes:
+  postgres_data:
